@@ -241,6 +241,426 @@
 <button aria-label="Toggle navigation" class="hamburger" id="hamburger-menu">☰</button>
 </div>
 </header>
+<script>
+(function(){
+'use strict';
+
+/* ── 토글 ── */
+var LS_KEY = 'gw-opening';
+var toggleBtn    = document.getElementById('opening-toggle');
+var toggleBtnNav = document.getElementById('opening-toggle-nav');
+var openingOn=true; try { openingOn=localStorage.getItem(LS_KEY)!=='off'; } catch(e) {}
+function isOn(){ return openingOn; }
+function syncToggle(){
+  if(toggleBtn){ toggleBtn.classList.toggle('on', isOn()); toggleBtn.setAttribute('aria-checked',String(isOn())); }
+  if(toggleBtnNav){ toggleBtnNav.classList.toggle('on', isOn()); toggleBtnNav.setAttribute('aria-checked',String(isOn())); }
+}
+function handleToggle(){
+  openingOn=!openingOn; try { localStorage.setItem(LS_KEY, openingOn ? 'on' : 'off'); } catch(e) {} syncToggle();
+}
+syncToggle();
+if(toggleBtn)    toggleBtn.addEventListener('click', handleToggle);
+if(toggleBtnNav) toggleBtnNav.addEventListener('click', handleToggle);
+
+/* ══════════════════════════════
+   GENESIS — Particle Assembly
+══════════════════════════════ */
+var splash = document.getElementById('gw-splash');
+if(!splash) return;
+if(!isOn()){ splash.style.display='none'; return; }
+var previousOverflow=document.body.style.overflow;
+document.body.style.overflow='hidden';
+
+var W=window.innerWidth, H=window.innerHeight;
+var MOB=W<768;
+var dismissed=false;
+var bgRaf, mainRaf, dismissTimer;
+var startTime=performance.now();
+var mx=W/2, my=H/2;
+
+function trackMouse(e){mx=e.clientX;my=e.clientY;}
+document.addEventListener('mousemove',trackMouse,{passive:true});
+
+/* ── Background Canvas: Dot Grid + Ambient Particles ── */
+var bgC=$('gw-bg-canvas');
+bgC.width=W; bgC.height=H;
+var bgX=bgC.getContext('2d');
+
+// Dot grid
+var GRID=MOB?44:52;
+var dots=[];
+for(var gy=0;gy<=H+GRID;gy+=GRID){
+  for(var gx=0;gx<=W+GRID;gx+=GRID){
+    dots.push({x:gx,y:gy,o:0,maxO:Math.random()*.1+.03,spd:.002+Math.random()*.004,d:Math.random()*2.5});
+  }
+}
+
+// Ambient floaters — 줄임
+var floaters=[];
+for(var i=0;i<(MOB?16:28);i++){
+  floaters.push({
+    x:Math.random()*W,y:Math.random()*H,
+    r:Math.random()*.8+.2,
+    vx:(Math.random()-.5)*.18,vy:(Math.random()-.5)*.18,
+    o:Math.random()*.28+.05,
+    ph:Math.random()*Math.PI*2,spd:.006+Math.random()*.008
+  });
+}
+
+// 그리드 완성 여부 추적 (다 뜨면 정적 버퍼로 전환)
+var gridBuf=null, gridDone=false;
+
+var bgT0=performance.now();
+function drawBg(ts){
+  var elapsed=(ts-bgT0)/1000;
+  bgX.clearRect(0,0,W,H);
+  var px=(mx-W/2)/W, py=(my-H/2)/H;
+
+  // Grid: 완성 후 정적 버퍼 사용
+  if(gridDone && gridBuf){
+    bgX.drawImage(gridBuf,0,0);
+  } else {
+    var allMax=true;
+    bgX.fillStyle='rgba(96,165,250,1)'; // 색은 globalAlpha로 제어
+    for(var i=0;i<dots.length;i++){
+      var d=dots[i];
+      if(elapsed>d.d) d.o=Math.min(d.o+d.spd,d.maxO);
+      else allMax=false;
+      if(d.o<.005) continue;
+      bgX.globalAlpha=d.o;
+      bgX.beginPath();
+      bgX.arc(d.x,d.y,.85,0,Math.PI*2);
+      bgX.fill();
+    }
+    bgX.globalAlpha=1;
+    if(allMax){
+      // 그리드 완성 → 정적 버퍼로 캐시
+      gridBuf=document.createElement('canvas');
+      gridBuf.width=W; gridBuf.height=H;
+      var gx=gridBuf.getContext('2d');
+      gx.fillStyle='rgba(96,165,250,1)';
+      for(var i=0;i<dots.length;i++){
+        var d=dots[i];
+        gx.globalAlpha=d.maxO;
+        gx.beginPath();
+        gx.arc(d.x,d.y,.85,0,Math.PI*2);
+        gx.fill();
+      }
+      gx.globalAlpha=1;
+      gridDone=true;
+    }
+  }
+
+  // Floaters — 배치 렌더링
+  bgX.fillStyle='rgba(147,197,253,1)';
+  for(var i=0;i<floaters.length;i++){
+    var f=floaters[i];
+    f.x+=f.vx+px*.25; f.y+=f.vy+py*.25; f.ph+=f.spd;
+    if(f.x<0)f.x=W; if(f.x>W)f.x=0;
+    if(f.y<0)f.y=H; if(f.y>H)f.y=0;
+    var a=f.o*(0.5+0.5*Math.sin(f.ph));
+    bgX.globalAlpha=a;
+    bgX.beginPath();
+    bgX.arc(f.x,f.y,f.r,0,Math.PI*2);
+    bgX.fill();
+  }
+  bgX.globalAlpha=1;
+  bgRaf=requestAnimationFrame(drawBg);
+}
+if(bgX) bgRaf=requestAnimationFrame(drawBg);
+
+/* ── Main Canvas: Particle Assembly + Shockwaves ── */
+var mc=$('gw-main-canvas');
+mc.width=W; mc.height=H;
+var mx2=mc.getContext('2d');
+var shockwaves=[];
+var particles=[];
+var assemblyDone=false;
+var sequenceFired=false;
+
+// Hide DOM logo until assembled
+var logo=$('gw-logo');
+if(logo){ logo.style.opacity='0'; logo.style.transition='opacity .55s ease'; }
+
+// Font-ready guard — mobile에서 더 안정적인 폰트 로딩
+var ftDone=false;
+var ftTimer=setTimeout(runAssembly, MOB?700:400);
+if(typeof document.fonts!=='undefined'){
+  var fp=typeof document.fonts.load==='function'
+    ? document.fonts.load('800 16px "Outfit"')
+    : document.fonts.ready;
+  fp.then(function(){ clearTimeout(ftTimer); runAssembly(); })
+    .catch(function(){ clearTimeout(ftTimer); runAssembly(); });
+}
+
+function runAssembly(){
+  if(ftDone || dismissed) return; ftDone=true;
+
+  // 레이아웃 확정 후 측정 (모바일 렌더링 지연 대응)
+  requestAnimationFrame(function(){
+    if(dismissed) return;
+    var logoEl=$('gw-logo');
+    var logoRect=logoEl ? logoEl.getBoundingClientRect() : null;
+    if(!logoRect || logoRect.width<10){
+      // 폰트/레이아웃 미완성 → 로고 직접 노출 후 시퀀스
+      if(logo){ logo.style.transition='opacity 0.5s ease'; logo.style.opacity='1'; }
+      fallbackLogo(); return;
+    }
+    try { if(!mx2) throw new Error('Canvas unavailable'); runAssemblyWithRect(logoEl, logoRect); } catch(e) { fallbackLogo(); }
+  });
+}
+
+function runAssemblyWithRect(logoEl, logoRect){
+  var fs=parseFloat(window.getComputedStyle(logoEl).fontSize);
+
+  // 넉넉한 오프스크린 캔버스에 GW 렌더
+  var OW=Math.ceil(logoRect.width*2+100);
+  var OH=Math.ceil(logoRect.height*3+100);
+  var oc=document.createElement('canvas');
+  oc.width=OW; oc.height=OH;
+  var o2=oc.getContext('2d');
+  try{ o2.letterSpacing=(-0.04*fs).toFixed(2)+'px'; }catch(e){}
+  o2.fillStyle='#fff';
+  o2.font='800 '+fs+'px "Outfit",sans-serif';
+  o2.textBaseline='alphabetic'; // baseline 기준으로 그리기
+  o2.textAlign='center';
+  o2.fillText('GW', OW/2, OH/2);
+
+  // TextMetrics로 정확한 오프셋 계산
+  var m=o2.measureText('GW');
+
+  // X: 캔버스 텍스트 중심(OW/2) → DOM 엘리먼트 수평 중심
+  var offsetX=(logoRect.left+logoRect.width/2)-OW/2;
+
+  // Y: 캔버스 baseline(OH/2) → DOM baseline
+  //    fontBoundingBoxAscent = baseline에서 폰트 박스 상단까지의 거리
+  //    DOM에서 line-height:1 이면 element top + fontBoundingBoxAscent = baseline
+  var fba=m.fontBoundingBoxAscent!=null ? m.fontBoundingBoxAscent : m.actualBoundingBoxAscent;
+  var domBaseline=logoRect.top+fba;
+  var offsetY=domBaseline-(OH/2);
+
+  // 픽셀 샘플링 및 타겟 생성
+  var raw=o2.getImageData(0,0,OW,OH).data;
+  var minPX=OW,minPY=OH,maxPX=0,maxPY=0;
+  for(var y=0;y<OH;y++){
+    for(var x=0;x<OW;x++){
+      if(raw[(y*OW+x)*4+3]>90){
+        if(x<minPX)minPX=x; if(x>maxPX)maxPX=x;
+        if(y<minPY)minPY=y; if(y>maxPY)maxPY=y;
+      }
+    }
+  }
+  if(minPX>maxPX){ fallbackLogo(); return; }
+
+  var targets=[];
+  var step=2;
+  for(var y=minPY;y<=maxPY;y+=step){
+    for(var x=minPX;x<=maxPX;x+=step){
+      if(raw[(y*OW+x)*4+3]>60) targets.push({x:x+offsetX,y:y+offsetY});
+    }
+  }
+  var maxP=MOB?600:1500;
+  if(targets.length>maxP){
+    for(var i=targets.length-1;i>0;i--){
+      var j=Math.floor(Math.random()*(i+1));
+      var tmp=targets[i];targets[i]=targets[j];targets[j]=tmp;
+    }
+    targets=targets.slice(0,maxP);
+  }
+  if(targets.length<15){ fallbackLogo(); return; }
+
+  var PR=MOB?1.8:1.6;
+
+  // ── 최종 완성 텍스트 버퍼 (캔버스에 직접 fillText → 파티클과 좌표 동일) ──
+  // offsetX, offsetY, OW, OH, fs 는 모두 이 클로저 안에 있음
+  var textX=OW/2+offsetX;  // = logoRect 수평 중심
+  var textY=OH/2+offsetY;  // = domBaseline
+  var textBuf=document.createElement('canvas');
+  textBuf.width=W; textBuf.height=H;
+  var tbx=textBuf.getContext('2d');
+  var fontDecl='800 '+fs+'px "Outfit",sans-serif';
+  try{ tbx.letterSpacing=(-0.04*fs).toFixed(2)+'px'; }catch(e){}
+  // 외곽 글로우
+  tbx.save();
+  tbx.shadowColor='rgba(147,197,253,0.6)'; tbx.shadowBlur=28;
+  tbx.fillStyle='rgba(255,255,255,0.6)';
+  tbx.font=fontDecl; tbx.textBaseline='alphabetic'; tbx.textAlign='center';
+  tbx.fillText('GW',textX,textY);
+  tbx.restore();
+  // 내부 글로우
+  tbx.save();
+  tbx.shadowColor='rgba(200,225,255,0.8)'; tbx.shadowBlur=10;
+  tbx.fillStyle='rgba(255,255,255,0.88)';
+  tbx.font=fontDecl; tbx.textBaseline='alphabetic'; tbx.textAlign='center';
+  tbx.fillText('GW',textX,textY);
+  tbx.restore();
+  // 코어 (선명한 흰색)
+  tbx.fillStyle='rgba(245,250,255,0.97)';
+  tbx.font=fontDecl; tbx.textBaseline='alphabetic'; tbx.textAlign='center';
+  tbx.fillText('GW',textX,textY);
+
+  particles=targets.map(function(t){
+    var a=Math.random()*Math.PI*2;
+    var d=Math.random()*Math.max(W,H)*.55+80;
+    return {
+      x:W/2+Math.cos(a)*d, y:H/2+Math.sin(a)*d,
+      sx:W/2+Math.cos(a)*d, sy:H/2+Math.sin(a)*d,
+      tx:t.x, ty:t.y,
+      dur:0.9+Math.random()*.8,
+      delay:Math.random()*.4,
+      locked:false
+    };
+  });
+
+  var aT0=performance.now();
+  var lockedN=0;
+  var transStart=-1;
+  var TRANS=0.55; // 전환 시간(초)
+
+  function drawMain(ts){
+    if(dismissed || !mx2) return;
+    var el=(ts-aT0)/1000;
+    var tp=transStart<0 ? 0 : Math.min(1,(el-transStart)/TRANS);
+
+    mx2.clearRect(0,0,W,H);
+
+    // 전환 완료 → 텍스트 버퍼 고정 후 RAF 종료
+    if(tp>=1){
+      mx2.drawImage(textBuf,0,0);
+      cancelAnimationFrame(mainRaf);
+      return;
+    }
+
+    // 위치 업데이트
+    for(var i=0;i<particles.length;i++){
+      var p=particles[i];
+      if(p.locked) continue;
+      var prog=(el-p.delay)/p.dur;
+      if(prog<=0) continue;
+      if(prog>=1){ p.x=p.tx; p.y=p.ty; p.locked=true; lockedN++; }
+      else { var e=1-Math.pow(1-prog,3); p.x=p.sx+(p.tx-p.sx)*e; p.y=p.sy+(p.ty-p.sy)*e; }
+    }
+
+    // 파티클 렌더 (전환 중엔 점점 흐려짐)
+    var pA=1-tp;
+    if(pA>0.01){
+      mx2.globalAlpha=pA;
+      mx2.fillStyle='rgba(90,160,255,0.05)';
+      mx2.beginPath();
+      for(var i=0;i<particles.length;i++){
+        var p=particles[i]; if((el-p.delay)/p.dur<=0) continue;
+        mx2.moveTo(p.x+PR*3,p.y); mx2.arc(p.x,p.y,PR*3,0,Math.PI*2);
+      }
+      mx2.fill();
+      mx2.fillStyle='rgba(220,235,255,0.92)';
+      mx2.beginPath();
+      for(var i=0;i<particles.length;i++){
+        var p=particles[i]; if((el-p.delay)/p.dur<=0) continue;
+        mx2.moveTo(p.x+PR,p.y); mx2.arc(p.x,p.y,PR,0,Math.PI*2);
+      }
+      mx2.fill();
+      mx2.globalAlpha=1;
+    }
+
+    // 텍스트 버퍼 fade in (전환 시작 후)
+    if(tp>0.01){
+      mx2.globalAlpha=tp;
+      mx2.drawImage(textBuf,0,0);
+      mx2.globalAlpha=1;
+    }
+
+    // 충격파
+    for(var s=shockwaves.length-1;s>=0;s--){
+      var sw=shockwaves[s];
+      sw.r+=sw.spd; sw.a-=.015;
+      if(sw.a<=0){shockwaves.splice(s,1);continue;}
+      var lw=sw.w*(1-sw.r/sw.maxR);
+      if(lw<.05) continue;
+      mx2.beginPath();
+      mx2.arc(W/2,H/2,sw.r,0,Math.PI*2);
+      mx2.strokeStyle='rgba(147,197,253,'+sw.a+')';
+      mx2.lineWidth=lw;
+      mx2.stroke();
+    }
+
+    // 70% 도달 → 전환 시작
+    if(transStart<0 && el>0.5 && lockedN>=particles.length*0.7){
+      transStart=el;
+      assemblyDone=true;
+      shockwaves.push({r:20,maxR:Math.max(W,H)*.6,spd:9,a:.55,w:2.2});
+      shockwaves.push({r:8,maxR:Math.max(W,H)*.45,spd:5,a:.32,w:1.3});
+      fireSequence();
+    }
+
+    mainRaf=requestAnimationFrame(drawMain);
+  }
+  mainRaf=requestAnimationFrame(drawMain);
+}
+
+function $$(q){ return document.querySelectorAll(q); }
+function $(id){ return document.getElementById(id); }
+
+function fallbackLogo(){
+  if(dismissed || sequenceFired) return;
+  cancelAnimationFrame(mainRaf);
+  if(mx2) mx2.clearRect(0,0,W,H);
+  if(logo) logo.style.opacity='1';
+  fireSequence();
+}
+function fireSequence(){
+  if(sequenceFired || dismissed) return; sequenceFired=true;
+  clearTimeout(dismissTimer);
+  dismissTimer=setTimeout(dismiss,Math.max(2800,4800-(performance.now()-startTime)));
+
+  // Halo
+  var h=$('gw-halo'); if(h) h.classList.add('vis');
+
+  // Lines + diamond
+  setTimeout(function(){
+    var ll=$('gw-line-left'),lr=$('gw-line-right'),dm=$('gw-diamond');
+    if(ll) ll.classList.add('open');
+    if(lr) lr.classList.add('open');
+    if(dm) dm.classList.add('open');
+  },220);
+
+  // Corners
+  setTimeout(function(){
+    $$('.gw-corner').forEach(function(c){c.classList.add('vis');});
+  },320);
+
+  // Name
+  setTimeout(function(){
+    var n=$('gw-name'); if(n) n.classList.add('vis');
+  },680);
+
+  // Hint
+  setTimeout(function(){
+    var hn=$('gw-hint'); if(hn) hn.classList.add('vis');
+  },1260);
+}
+
+/* ── Dismiss ── */
+function dismiss(){
+  if(dismissed) return; dismissed=true;
+  cancelAnimationFrame(bgRaf);
+  cancelAnimationFrame(mainRaf);
+  splash.classList.add('gw-out');
+  clearTimeout(dismissTimer); clearTimeout(ftTimer);
+  document.removeEventListener('mousemove',trackMouse);
+  document.removeEventListener('keydown',skipOnKey);
+  document.body.style.overflow=previousOverflow;
+  setTimeout(function(){ splash.style.display='none'; },980);
+}
+
+// If fonts, canvas or animation stalls, still reveal the original logo and finish.
+setTimeout(fallbackLogo,2400);
+dismissTimer=setTimeout(dismiss,8000);
+splash.addEventListener('click',dismiss);
+function skipOnKey(e){ if(e.key==='Escape'||e.key==='Enter'||e.key===' '){dismiss();} }
+document.addEventListener('keydown',skipOnKey);
+
+})();
+</script>
 <div class="container">
 <nav class="nav-menu" id="nav-menu">
 <button type="button" class="mobile-nav-close" id="mobile-nav-close" aria-label="메뉴 닫기" title="메뉴 닫기">
@@ -6479,400 +6899,6 @@ document.addEventListener('DOMContentLoaded', function () {
 <script>
 (function(){
 'use strict';
-
-/* ── 토글 ── */
-var LS_KEY = 'gw-opening';
-var toggleBtn    = document.getElementById('opening-toggle');
-var toggleBtnNav = document.getElementById('opening-toggle-nav');
-function isOn(){ try { return localStorage.getItem(LS_KEY) !== 'off'; } catch(e) { return true; } }
-function syncToggle(){
-  if(toggleBtn)    toggleBtn.classList.toggle('on', isOn());
-  if(toggleBtnNav) toggleBtnNav.classList.toggle('on', isOn());
-}
-function handleToggle(){
-  try { localStorage.setItem(LS_KEY, isOn() ? 'off' : 'on'); } catch(e) {} syncToggle();
-}
-syncToggle();
-if(toggleBtn)    toggleBtn.addEventListener('click', handleToggle);
-if(toggleBtnNav) toggleBtnNav.addEventListener('click', handleToggle);
-
-/* ══════════════════════════════
-   GENESIS — Particle Assembly
-══════════════════════════════ */
-var splash = document.getElementById('gw-splash');
-if(!splash) return;
-if(!isOn()){ splash.style.display='none'; return; }
-document.body.style.overflow='hidden';
-
-var W=window.innerWidth, H=window.innerHeight;
-var MOB=W<768;
-var dismissed=false;
-var bgRaf, mainRaf;
-var mx=W/2, my=H/2;
-
-document.addEventListener('mousemove',function(e){mx=e.clientX;my=e.clientY;});
-
-/* ── Background Canvas: Dot Grid + Ambient Particles ── */
-var bgC=$('gw-bg-canvas');
-bgC.width=W; bgC.height=H;
-var bgX=bgC.getContext('2d');
-
-// Dot grid
-var GRID=MOB?44:52;
-var dots=[];
-for(var gy=0;gy<=H+GRID;gy+=GRID){
-  for(var gx=0;gx<=W+GRID;gx+=GRID){
-    dots.push({x:gx,y:gy,o:0,maxO:Math.random()*.1+.03,spd:.002+Math.random()*.004,d:Math.random()*2.5});
-  }
-}
-
-// Ambient floaters — 줄임
-var floaters=[];
-for(var i=0;i<(MOB?16:28);i++){
-  floaters.push({
-    x:Math.random()*W,y:Math.random()*H,
-    r:Math.random()*.8+.2,
-    vx:(Math.random()-.5)*.18,vy:(Math.random()-.5)*.18,
-    o:Math.random()*.28+.05,
-    ph:Math.random()*Math.PI*2,spd:.006+Math.random()*.008
-  });
-}
-
-// 그리드 완성 여부 추적 (다 뜨면 정적 버퍼로 전환)
-var gridBuf=null, gridDone=false;
-
-var bgT0=performance.now();
-function drawBg(ts){
-  var elapsed=(ts-bgT0)/1000;
-  bgX.clearRect(0,0,W,H);
-  var px=(mx-W/2)/W, py=(my-H/2)/H;
-
-  // Grid: 완성 후 정적 버퍼 사용
-  if(gridDone && gridBuf){
-    bgX.drawImage(gridBuf,0,0);
-  } else {
-    var allMax=true;
-    bgX.fillStyle='rgba(96,165,250,1)'; // 색은 globalAlpha로 제어
-    for(var i=0;i<dots.length;i++){
-      var d=dots[i];
-      if(elapsed>d.d) d.o=Math.min(d.o+d.spd,d.maxO);
-      else allMax=false;
-      if(d.o<.005) continue;
-      bgX.globalAlpha=d.o;
-      bgX.beginPath();
-      bgX.arc(d.x,d.y,.85,0,Math.PI*2);
-      bgX.fill();
-    }
-    bgX.globalAlpha=1;
-    if(allMax){
-      // 그리드 완성 → 정적 버퍼로 캐시
-      gridBuf=document.createElement('canvas');
-      gridBuf.width=W; gridBuf.height=H;
-      var gx=gridBuf.getContext('2d');
-      gx.fillStyle='rgba(96,165,250,1)';
-      for(var i=0;i<dots.length;i++){
-        var d=dots[i];
-        gx.globalAlpha=d.maxO;
-        gx.beginPath();
-        gx.arc(d.x,d.y,.85,0,Math.PI*2);
-        gx.fill();
-      }
-      gx.globalAlpha=1;
-      gridDone=true;
-    }
-  }
-
-  // Floaters — 배치 렌더링
-  bgX.fillStyle='rgba(147,197,253,1)';
-  for(var i=0;i<floaters.length;i++){
-    var f=floaters[i];
-    f.x+=f.vx+px*.25; f.y+=f.vy+py*.25; f.ph+=f.spd;
-    if(f.x<0)f.x=W; if(f.x>W)f.x=0;
-    if(f.y<0)f.y=H; if(f.y>H)f.y=0;
-    var a=f.o*(0.5+0.5*Math.sin(f.ph));
-    bgX.globalAlpha=a;
-    bgX.beginPath();
-    bgX.arc(f.x,f.y,f.r,0,Math.PI*2);
-    bgX.fill();
-  }
-  bgX.globalAlpha=1;
-  bgRaf=requestAnimationFrame(drawBg);
-}
-bgRaf=requestAnimationFrame(drawBg);
-
-/* ── Main Canvas: Particle Assembly + Shockwaves ── */
-var mc=$('gw-main-canvas');
-mc.width=W; mc.height=H;
-var mx2=mc.getContext('2d');
-var shockwaves=[];
-var particles=[];
-var assemblyDone=false;
-var sequenceFired=false;
-
-// Hide DOM logo until assembled
-var logo=$('gw-logo');
-if(logo){ logo.style.opacity='0'; logo.style.transition='opacity .55s ease'; }
-
-// Font-ready guard — mobile에서 더 안정적인 폰트 로딩
-var ftDone=false;
-var ftTimer=setTimeout(runAssembly, MOB?700:400);
-if(typeof document.fonts!=='undefined'){
-  var fp=typeof document.fonts.load==='function'
-    ? document.fonts.load('800 16px "Outfit"')
-    : document.fonts.ready;
-  fp.then(function(){ clearTimeout(ftTimer); runAssembly(); })
-    .catch(function(){ clearTimeout(ftTimer); runAssembly(); });
-}
-
-function runAssembly(){
-  if(ftDone) return; ftDone=true;
-
-  // 레이아웃 확정 후 측정 (모바일 렌더링 지연 대응)
-  requestAnimationFrame(function(){
-    var logoEl=$('gw-logo');
-    var logoRect=logoEl ? logoEl.getBoundingClientRect() : null;
-    if(!logoRect || logoRect.width<10){
-      // 폰트/레이아웃 미완성 → 로고 직접 노출 후 시퀀스
-      if(logo){ logo.style.transition='opacity 0.5s ease'; logo.style.opacity='1'; }
-      fireSequence(); return;
-    }
-    runAssemblyWithRect(logoEl, logoRect);
-  });
-}
-
-function runAssemblyWithRect(logoEl, logoRect){
-  var fs=parseFloat(window.getComputedStyle(logoEl).fontSize);
-
-  // 넉넉한 오프스크린 캔버스에 GW 렌더
-  var OW=Math.ceil(logoRect.width*2+100);
-  var OH=Math.ceil(logoRect.height*3+100);
-  var oc=document.createElement('canvas');
-  oc.width=OW; oc.height=OH;
-  var o2=oc.getContext('2d');
-  try{ o2.letterSpacing=(-0.04*fs).toFixed(2)+'px'; }catch(e){}
-  o2.fillStyle='#fff';
-  o2.font='800 '+fs+'px "Outfit",sans-serif';
-  o2.textBaseline='alphabetic'; // baseline 기준으로 그리기
-  o2.textAlign='center';
-  o2.fillText('GW', OW/2, OH/2);
-
-  // TextMetrics로 정확한 오프셋 계산
-  var m=o2.measureText('GW');
-
-  // X: 캔버스 텍스트 중심(OW/2) → DOM 엘리먼트 수평 중심
-  var offsetX=(logoRect.left+logoRect.width/2)-OW/2;
-
-  // Y: 캔버스 baseline(OH/2) → DOM baseline
-  //    fontBoundingBoxAscent = baseline에서 폰트 박스 상단까지의 거리
-  //    DOM에서 line-height:1 이면 element top + fontBoundingBoxAscent = baseline
-  var fba=m.fontBoundingBoxAscent!=null ? m.fontBoundingBoxAscent : m.actualBoundingBoxAscent;
-  var domBaseline=logoRect.top+fba;
-  var offsetY=domBaseline-(OH/2);
-
-  // 픽셀 샘플링 및 타겟 생성
-  var raw=o2.getImageData(0,0,OW,OH).data;
-  var minPX=OW,minPY=OH,maxPX=0,maxPY=0;
-  for(var y=0;y<OH;y++){
-    for(var x=0;x<OW;x++){
-      if(raw[(y*OW+x)*4+3]>90){
-        if(x<minPX)minPX=x; if(x>maxPX)maxPX=x;
-        if(y<minPY)minPY=y; if(y>maxPY)maxPY=y;
-      }
-    }
-  }
-  if(minPX>maxPX){ fireSequence(); return; }
-
-  var targets=[];
-  var step=2;
-  for(var y=minPY;y<=maxPY;y+=step){
-    for(var x=minPX;x<=maxPX;x+=step){
-      if(raw[(y*OW+x)*4+3]>60) targets.push({x:x+offsetX,y:y+offsetY});
-    }
-  }
-  var maxP=MOB?600:1500;
-  if(targets.length>maxP){
-    for(var i=targets.length-1;i>0;i--){
-      var j=Math.floor(Math.random()*(i+1));
-      var tmp=targets[i];targets[i]=targets[j];targets[j]=tmp;
-    }
-    targets=targets.slice(0,maxP);
-  }
-  if(targets.length<15){ fireSequence(); return; }
-
-  var PR=MOB?1.8:1.6;
-
-  // ── 최종 완성 텍스트 버퍼 (캔버스에 직접 fillText → 파티클과 좌표 동일) ──
-  // offsetX, offsetY, OW, OH, fs 는 모두 이 클로저 안에 있음
-  var textX=OW/2+offsetX;  // = logoRect 수평 중심
-  var textY=OH/2+offsetY;  // = domBaseline
-  var textBuf=document.createElement('canvas');
-  textBuf.width=W; textBuf.height=H;
-  var tbx=textBuf.getContext('2d');
-  var fontDecl='800 '+fs+'px "Outfit",sans-serif';
-  try{ tbx.letterSpacing=(-0.04*fs).toFixed(2)+'px'; }catch(e){}
-  // 외곽 글로우
-  tbx.save();
-  tbx.shadowColor='rgba(147,197,253,0.6)'; tbx.shadowBlur=28;
-  tbx.fillStyle='rgba(255,255,255,0.6)';
-  tbx.font=fontDecl; tbx.textBaseline='alphabetic'; tbx.textAlign='center';
-  tbx.fillText('GW',textX,textY);
-  tbx.restore();
-  // 내부 글로우
-  tbx.save();
-  tbx.shadowColor='rgba(200,225,255,0.8)'; tbx.shadowBlur=10;
-  tbx.fillStyle='rgba(255,255,255,0.88)';
-  tbx.font=fontDecl; tbx.textBaseline='alphabetic'; tbx.textAlign='center';
-  tbx.fillText('GW',textX,textY);
-  tbx.restore();
-  // 코어 (선명한 흰색)
-  tbx.fillStyle='rgba(245,250,255,0.97)';
-  tbx.font=fontDecl; tbx.textBaseline='alphabetic'; tbx.textAlign='center';
-  tbx.fillText('GW',textX,textY);
-
-  particles=targets.map(function(t){
-    var a=Math.random()*Math.PI*2;
-    var d=Math.random()*Math.max(W,H)*.55+80;
-    return {
-      x:W/2+Math.cos(a)*d, y:H/2+Math.sin(a)*d,
-      sx:W/2+Math.cos(a)*d, sy:H/2+Math.sin(a)*d,
-      tx:t.x, ty:t.y,
-      dur:0.9+Math.random()*.8,
-      delay:Math.random()*.4,
-      locked:false
-    };
-  });
-
-  var aT0=performance.now();
-  var lockedN=0;
-  var transStart=-1;
-  var TRANS=0.55; // 전환 시간(초)
-
-  function drawMain(ts){
-    var el=(ts-aT0)/1000;
-    var tp=transStart<0 ? 0 : Math.min(1,(el-transStart)/TRANS);
-
-    mx2.clearRect(0,0,W,H);
-
-    // 전환 완료 → 텍스트 버퍼 고정 후 RAF 종료
-    if(tp>=1){
-      mx2.drawImage(textBuf,0,0);
-      cancelAnimationFrame(mainRaf);
-      return;
-    }
-
-    // 위치 업데이트
-    for(var i=0;i<particles.length;i++){
-      var p=particles[i];
-      if(p.locked) continue;
-      var prog=(el-p.delay)/p.dur;
-      if(prog<=0) continue;
-      if(prog>=1){ p.x=p.tx; p.y=p.ty; p.locked=true; lockedN++; }
-      else { var e=1-Math.pow(1-prog,3); p.x=p.sx+(p.tx-p.sx)*e; p.y=p.sy+(p.ty-p.sy)*e; }
-    }
-
-    // 파티클 렌더 (전환 중엔 점점 흐려짐)
-    var pA=1-tp;
-    if(pA>0.01){
-      mx2.globalAlpha=pA;
-      mx2.fillStyle='rgba(90,160,255,0.05)';
-      mx2.beginPath();
-      for(var i=0;i<particles.length;i++){
-        var p=particles[i]; if((el-p.delay)/p.dur<=0) continue;
-        mx2.moveTo(p.x+PR*3,p.y); mx2.arc(p.x,p.y,PR*3,0,Math.PI*2);
-      }
-      mx2.fill();
-      mx2.fillStyle='rgba(220,235,255,0.92)';
-      mx2.beginPath();
-      for(var i=0;i<particles.length;i++){
-        var p=particles[i]; if((el-p.delay)/p.dur<=0) continue;
-        mx2.moveTo(p.x+PR,p.y); mx2.arc(p.x,p.y,PR,0,Math.PI*2);
-      }
-      mx2.fill();
-      mx2.globalAlpha=1;
-    }
-
-    // 텍스트 버퍼 fade in (전환 시작 후)
-    if(tp>0.01){
-      mx2.globalAlpha=tp;
-      mx2.drawImage(textBuf,0,0);
-      mx2.globalAlpha=1;
-    }
-
-    // 충격파
-    for(var s=shockwaves.length-1;s>=0;s--){
-      var sw=shockwaves[s];
-      sw.r+=sw.spd; sw.a-=.015;
-      if(sw.a<=0){shockwaves.splice(s,1);continue;}
-      var lw=sw.w*(1-sw.r/sw.maxR);
-      if(lw<.05) continue;
-      mx2.beginPath();
-      mx2.arc(W/2,H/2,sw.r,0,Math.PI*2);
-      mx2.strokeStyle='rgba(147,197,253,'+sw.a+')';
-      mx2.lineWidth=lw;
-      mx2.stroke();
-    }
-
-    // 70% 도달 → 전환 시작
-    if(transStart<0 && el>0.5 && lockedN>=particles.length*0.7){
-      transStart=el;
-      assemblyDone=true;
-      shockwaves.push({r:20,maxR:Math.max(W,H)*.6,spd:9,a:.55,w:2.2});
-      shockwaves.push({r:8,maxR:Math.max(W,H)*.45,spd:5,a:.32,w:1.3});
-      fireSequence();
-    }
-
-    mainRaf=requestAnimationFrame(drawMain);
-  }
-  mainRaf=requestAnimationFrame(drawMain);
-}
-
-function $$(q){ return document.querySelectorAll(q); }
-function $(id){ return document.getElementById(id); }
-
-function fireSequence(){
-  if(sequenceFired) return; sequenceFired=true;
-
-  // Halo
-  var h=$('gw-halo'); if(h) h.classList.add('vis');
-
-  // Lines + diamond
-  setTimeout(function(){
-    var ll=$('gw-line-left'),lr=$('gw-line-right'),dm=$('gw-diamond');
-    if(ll) ll.classList.add('open');
-    if(lr) lr.classList.add('open');
-    if(dm) dm.classList.add('open');
-  },220);
-
-  // Corners
-  setTimeout(function(){
-    $$('.gw-corner').forEach(function(c){c.classList.add('vis');});
-  },320);
-
-  // Name
-  setTimeout(function(){
-    var n=$('gw-name'); if(n) n.classList.add('vis');
-  },680);
-
-  // Hint
-  setTimeout(function(){
-    var hn=$('gw-hint'); if(hn) hn.classList.add('vis');
-  },1260);
-}
-
-/* ── Dismiss ── */
-function dismiss(){
-  if(dismissed) return; dismissed=true;
-  cancelAnimationFrame(bgRaf);
-  cancelAnimationFrame(mainRaf);
-  splash.classList.add('gw-out');
-  document.body.style.overflow='';
-  setTimeout(function(){ splash.style.display='none'; },980);
-}
-
-setTimeout(dismiss,4800);
-splash.addEventListener('click',dismiss);
-document.addEventListener('keydown',function(){dismiss();},{once:true});
-
 /* ── NAV AURORA ── */
 document.addEventListener('DOMContentLoaded', function(){
   var nav = document.getElementById('nav-menu');
