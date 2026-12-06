@@ -242,9 +242,9 @@
 </button>
 <button class="menu-button" data-i18n="menu.resume" onclick="showContent('resume')">이력서 요약</button><button class="menu-button" data-i18n="menu.intro" onclick="showContent('intro')">Introduce myself</button>
 <button class="menu-button" data-i18n="menu.jd" onclick="showContent('jd')">Job Description (JD)</button>
-<button class="menu-button" data-i18n="menu.extensions" onclick="showContent('extensions')">One-man Work</button>
-<button class="menu-button" onclick="showContent('tc-menu')"><span data-lang="ko">Test Case</span><span data-lang="en" style="display:none;">Test Case</span></button>
-<button class="menu-button" onclick="showContent('game-design-docs')"><span data-lang="ko">기획서</span><span data-lang="en" style="display:none;">Planning Documents</span></button>
+<button class="menu-button" data-i18n="menu.extensions" onclick="showContent('extensions')">One-man Work (Programs, Games)</button>
+<button class="menu-button" onclick="showContent('tc-menu')"><span data-lang="ko">Test Case (웹사이트, 게임)</span><span data-lang="en" style="display:none;">Test Case (Websites, Games)</span></button>
+<button class="menu-button" onclick="showContent('game-design-docs')"><span data-lang="ko">기획서 (PC/모바일 게임, 어플)</span><span data-lang="en" style="display:none;">Planning Documents (PC/Mobile Games, Apps)</span></button>
 <!-- ✅ 단일 메뉴: 내부 탭으로 학력/병역/경력 3분할 -->
 <button class="menu-button" data-i18n="menu.certificates" onclick="showContent('certificates')">Certificates</button>
 <button class="menu-button" data-i18n="menu.languages" onclick="showContent('languages')">사용 가능 언어 · 툴</button>
@@ -308,17 +308,16 @@
 <div class="resume-works-columns" aria-label="개발 작품 요약">
   <ul class="resume-works-list resume-works-list-left">
     <li><strong data-i18n="resume.work.chrome">크롬 확장 프로그램</strong><span class="resume-work-count" id="resume-count-extensions">43개</span></li>
-    <li><strong data-i18n="resume.work.website">웹사이트</strong><span class="resume-work-count" id="resume-count-websites">42개</span></li>
+    <li><strong data-i18n="resume.work.website">웹사이트</strong><span class="resume-work-count" id="resume-count-websites">30개</span></li>
+    <li><strong><span data-lang="ko">웹게임</span><span data-lang="en" style="display:none;">Web Games</span></strong><span class="resume-work-count" id="resume-count-webgames">18개</span></li>
     <li><strong><span data-lang="ko">자동화 QA</span><span data-lang="en" style="display:none;">Automation QA</span></strong><span class="resume-work-count" id="resume-count-automationqa">3개</span></li>
     <li><strong data-i18n="resume.work.program">윈도우 프로그램</strong><span class="resume-work-count" id="resume-count-programs">2개</span></li>
-    <li><strong data-i18n="resume.work.game">유니티 게임</strong><span class="resume-work-count" id="resume-count-games">1개</span></li>
   </ul>
   <div class="resume-works-divider" aria-hidden="true"></div>
   <ul class="resume-works-list resume-works-list-right">
-    <li><strong><span data-lang="ko">웹사이트 Test Case</span><span data-lang="en" style="display:none;">Website Test Cases</span></strong><span class="resume-work-count" id="resume-count-web-tc">4개</span></li>
-    <li><strong><span data-lang="ko">게임 Test Case</span><span data-lang="en" style="display:none;">Game Test Cases</span></strong><span class="resume-work-count" id="resume-count-game-tc">6개</span></li>
-    <li><strong><span data-lang="ko">PC 게임 기획서</span><span data-lang="en" style="display:none;">PC Game Design Docs</span></strong><span class="resume-work-count" id="resume-count-pc-gdd">5개</span></li>
-    <li><strong><span data-lang="ko">모바일 게임 기획서</span><span data-lang="en" style="display:none;">Mobile Game Design Docs</span></strong><span class="resume-work-count" id="resume-count-mobile-gdd">6개</span></li>
+    <li><strong data-i18n="resume.work.game">유니티 게임</strong><span class="resume-work-count" id="resume-count-games">1개</span></li>
+    <li><strong><span data-lang="ko">웹사이트/게임 TC</span><span data-lang="en" style="display:none;">Website/Game Test Cases</span></strong><span class="resume-work-count" id="resume-count-tc">10개</span></li>
+    <li><strong><span data-lang="ko">PC/모바일 게임 기획서</span><span data-lang="en" style="display:none;">PC/Mobile Game Design Docs</span></strong><span class="resume-work-count" id="resume-count-gdd">11개</span></li>
     <li><strong><span data-lang="ko">어플 기획서</span><span data-lang="en" style="display:none;">App Planning Docs</span></strong><span class="resume-work-count" id="resume-count-app-gdd">2개</span></li>
   </ul>
 </div>
@@ -1249,19 +1248,35 @@ PiP 내부에서 재생/일시정지, 처음으로, 다음 영상 이동이 가�
 
 <div class="tab-panel" hidden="" id="work-panel-pcgame" role="tabpanel">
 <div class="project-card">
+<span class="work-item-mini-icon" aria-hidden="true" style="--mini-icon-color:#475569"><img loading="lazy" decoding="async" alt="" src="thundering-sanctum-favicon-upscaled.png"/><span class="work-item-fallback">⚡</span></span>
+<h3 data-i18n="web.thundering.title">토르 - 천둥의 성역 (PC)</h3>
+<p class="wrap-readable" data-i18n="web.thundering.desc">소울류 3D 액션 보스 레이드 게임입니다. 북유럽 신화 속 토르에 맞서 회피·패링·연계 공격으로 전투를 펼칩니다. PC에서만 플레이 가능합니다.</p>
+<a href="https://the-thundering-sanctum.pages.dev/" rel="noopener noreferrer" target="_blank">
+<button class="download-button" data-i18n="web.thundering.go">바로가기</button>
+</a>
+</div>
+<div class="project-card">
+<span class="work-item-mini-icon" aria-hidden="true" style="--mini-icon-color:#047857"><img loading="lazy" decoding="async" alt="" src="loki-favicon.webp" onerror="this.remove()"/><span class="work-item-fallback">⚔</span></span>
+<h3 data-i18n="web.loki.title">로키 - 기만의 성역 (PC)</h3>
+<p class="wrap-readable" data-i18n="web.loki.desc">소울류 3D 액션 보스 레이드 게임입니다. 로키의 분신과 환영에 맞서 3개 페이즈의 전투에 도전합니다. PC에서만 플레이 가능합니다.</p>
+<a href="https://the-hall-of-deception.pages.dev/" rel="noopener noreferrer" target="_blank">
+<button class="download-button" data-i18n="web.loki.go">바로가기</button>
+</a>
+</div>
+<div class="project-card">
+<span class="work-item-mini-icon" aria-hidden="true" style="--mini-icon-color:#a16207"><img loading="lazy" decoding="async" alt="" src="odin-favicon.webp" onerror="this.remove()"/><span class="work-item-fallback">ᛟ</span></span>
+<h3 data-i18n="web.odin.title">오딘 - 운명의 성역 (PC)</h3>
+<p class="wrap-readable" data-i18n="web.odin.desc">소울류 3D 액션 보스 레이드 게임입니다. 만물의 아버지 오딘을 상대로 회피·패링·연계 공격을 활용해 3개 페이즈에 도전합니다. PC에서만 플레이 가능합니다.</p>
+<a href="https://the-sanctum-of-fate.pages.dev/" rel="noopener noreferrer" target="_blank">
+<button class="download-button" data-i18n="web.odin.go">바로가기</button>
+</a>
+</div>
+<div class="project-card">
 <span class="work-item-mini-icon" aria-hidden="true" style="--mini-icon-color:#1d4ed8"><img loading="lazy" decoding="async" alt="" src="data:image/png;base64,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"/><span class="work-item-fallback">포랜</span></span>
 <h3 data-i18n="web.pokemondefense.title">포켓몬 랜덤 디펜스</h3>
 <p class="wrap-readable" data-i18n="web.pokemondefense.desc">랜덤 소환한 포켓몬을 24칸 전장에 배치하고, 조합·강화·진화로 몰려오는 적과 보스를 방어하는 웹게임입니다. 쉬움부터 헬까지의 난이도와 일반·무한·일일 챌린지 모드, 포켓몬 도감 및 전술 연구를 지원합니다.</p>
 <a href="https://pokemon-random-defense.pages.dev/" rel="noopener noreferrer" target="_blank">
 <button class="download-button" data-i18n="web.pokemondefense.go">바로가기</button>
-</a>
-</div>
-<div class="project-card">
-<span class="work-item-mini-icon" aria-hidden="true" style="--mini-icon-color:#475569"><img loading="lazy" decoding="async" alt="" src="thundering-sanctum-favicon-upscaled.png"/><span class="work-item-fallback">⚡</span></span>
-<h3 data-i18n="web.thundering.title">천둥의 성역 (PC)</h3>
-<p class="wrap-readable" data-i18n="web.thundering.desc">소울류 3D 액션 보스 레이드 게임입니다. 북유럽 신화 속 토르에 맞서 회피·패링·연계 공격으로 전투를 펼칩니다. PC에서만 플레이 가능합니다.</p>
-<a href="https://the-thundering-sanctum.pages.dev/" rel="noopener noreferrer" target="_blank">
-<button class="download-button" data-i18n="web.thundering.go">바로가기</button>
 </a>
 </div>
 <div class="project-card">
@@ -3423,12 +3438,25 @@ i18n.en['ext.regionshot.btn'] = 'Click to download';
     i18n.ko['web.pokemondefense.go'] = '바로가기';
     i18n.en['web.pokemondefense.go'] = 'Open';
 
-    i18n.ko['web.thundering.title'] = '천둥의 성역 (PC)';
-    i18n.en['web.thundering.title'] = 'The Thundering Sanctum (PC)';
+    i18n.ko['web.thundering.title'] = '토르 - 천둥의 성역 (PC)';
+    i18n.en['web.thundering.title'] = 'Thor - The Thundering Sanctum (PC)';
     i18n.ko['web.thundering.desc'] = '소울류 3D 액션 보스 레이드 게임입니다. 북유럽 신화 속 토르에 맞서 회피·패링·연계 공격으로 전투를 펼칩니다. PC에서만 플레이 가능합니다.';
     i18n.en['web.thundering.desc'] = 'A Soulslike 3D action boss-raid game. Face Thor from Norse mythology using dodges, parries, and combo attacks. Playable on PC only.';
     i18n.ko['web.thundering.go'] = '바로가기';
     i18n.en['web.thundering.go'] = 'Open';
+
+    i18n.ko['web.loki.title'] = '로키 - 기만의 성역 (PC)';
+    i18n.en['web.loki.title'] = 'Loki - The Hall of Deception (PC)';
+    i18n.ko['web.loki.desc'] = '소울류 3D 액션 보스 레이드 게임입니다. 로키의 분신과 환영에 맞서 3개 페이즈의 전투에 도전합니다. PC에서만 플레이 가능합니다.';
+    i18n.en['web.loki.desc'] = 'A Soulslike 3D action boss-raid game. Face Loki and his illusions and clones across three combat phases. Playable on PC only.';
+    i18n.ko['web.loki.go'] = '바로가기';
+    i18n.en['web.loki.go'] = 'Open';
+    i18n.ko['web.odin.title'] = '오딘 - 운명의 성역 (PC)';
+    i18n.en['web.odin.title'] = 'Odin - The Sanctum of Fate (PC)';
+    i18n.ko['web.odin.desc'] = '소울류 3D 액션 보스 레이드 게임입니다. 만물의 아버지 오딘을 상대로 회피·패링·연계 공격을 활용해 3개 페이즈에 도전합니다. PC에서만 플레이 가능합니다.';
+    i18n.en['web.odin.desc'] = 'A Soulslike 3D action boss-raid game. Challenge Odin, the Allfather, across three phases using dodges, parries, and combo attacks. Playable on PC only.';
+    i18n.ko['web.odin.go'] = '바로가기';
+    i18n.en['web.odin.go'] = 'Open';
 
     // Frame — KO / EN bilingual portfolio card
     i18n.ko['web.frame.title'] = 'Frame';
@@ -3573,7 +3601,7 @@ i18n.en['ext.regionshot.btn'] = 'Click to download';
       'menu.intro':'자기소개',
       'menu.languages':'사용 가능 언어 · 툴',
       'menu.projects':'프로그램, 게임',
-      'menu.extensions':'1인 개발 작품',
+      'menu.extensions':'1인 개발 작품 (프로그램, 게임)',
             'menu.certificates':'자격증',
       'menu.testcases':'테스트 케이스',
       'menu.edu':'학력 / 병역 / 경력사항',
@@ -3935,6 +3963,7 @@ i18n.en['ext.regionshot.btn'] = 'Click to download';
     // Certificates i18n
     i18n.en['menu.certificates'] = 'Certificates';
     i18n.en['menu.testcases'] = 'Test Cases';
+    i18n.en['menu.extensions'] = 'One-man Work (Programs, Games)';
     i18n.en['cert.h2'] = 'Certificates';
     i18n.en['testcases.h2'] = 'Test Cases';
     i18n.en['testcases.youtube.title'] = 'YouTube TC';
@@ -5917,8 +5946,8 @@ function updateResumeSummaryStats() {
 
   // One-man Work: 실제 카드 수를 직접 계산해 요약과 본문 숫자가 어긋나지 않도록 합니다.
   const extCount = countDirectChildren('#work-panel-extensions', '.project-card');
-  const webCount = countDirectChildren('#work-panel-web', '.project-card')
-    + countDirectChildren('#work-panel-pcgame', '.project-card');
+  const webCount = countDirectChildren('#work-panel-web', '.project-card');
+  const webGameCount = countDirectChildren('#work-panel-pcgame', '.project-card');
   const automationQaCount = document.querySelectorAll('#qa-automation .qa-child-tabs [data-qtab]').length
     || countDirectChildren('#qa-automation', '.qa-tab-panel');
   const programCount = countDirectChildren('#proj-program', '.project-card');
@@ -5933,13 +5962,12 @@ function updateResumeSummaryStats() {
 
   setCount('resume-count-extensions', extCount);
   setCount('resume-count-websites', webCount);
+  setCount('resume-count-webgames', webGameCount);
   setCount('resume-count-automationqa', automationQaCount);
   setCount('resume-count-programs', programCount);
   setCount('resume-count-games', gameCount);
-  setCount('resume-count-web-tc', webTcCount);
-  setCount('resume-count-game-tc', gameTcCount);
-  setCount('resume-count-pc-gdd', pcGddCount);
-  setCount('resume-count-mobile-gdd', mobileGddCount);
+  setCount('resume-count-tc', webTcCount + gameTcCount);
+  setCount('resume-count-gdd', pcGddCount + mobileGddCount);
   setCount('resume-count-app-gdd', appGddCount);
 
   const careerEl = document.getElementById('career-duration-text');
