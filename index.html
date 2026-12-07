@@ -183,7 +183,7 @@
 <meta property="og:description" content="QA 실무, 자동화, 개인 개발 및 기획 포트폴리오">
 <meta property="og:type" content="website"><meta property="og:url" content="https://gw0212.github.io/">
 <meta name="twitter:card" content="summary_large_image"><link rel="canonical" href="https://gw0212.github.io/">
-<link rel="apple-touch-icon" href="favicon.png"><link rel="stylesheet" href="portfolio-upgrade.css?v=14">
+<link rel="apple-touch-icon" href="favicon.png"><link rel="stylesheet" href="portfolio-upgrade.css?v=15">
 </head>
 <body>
 <!-- ===== GW SPLASH — GENESIS ===== -->
@@ -3311,6 +3311,7 @@ function hardScrollTopRepeat() {
 }
 
 function showContent(sectionId) {
+  var fastMobileWorks = sectionId === 'extensions' && matchMedia('(max-width:768px)').matches;
   beginInstantMenuSwitch();
   closeMobileMenuImmediately();
 
@@ -3328,7 +3329,7 @@ function showContent(sectionId) {
     active.style.display = 'block';
 
     // 표시 직후에도 .content 스크롤을 즉시 0으로 고정
-    hardScrollTopNow();
+    if (!fastMobileWorks) hardScrollTopNow();
 
     try {
       if (sectionId === 'intro' && typeof window.restartIntroTyping === 'function') {
@@ -3338,8 +3339,10 @@ function showContent(sectionId) {
 
     try {
       active.classList.remove('fade-in-fast');
-      void active.offsetWidth;
-      active.classList.add('fade-in-fast');
+      if (!fastMobileWorks) {
+        void active.offsetWidth;
+        active.classList.add('fade-in-fast');
+      }
     } catch (e) {}
 
     try {
@@ -3363,7 +3366,8 @@ function showContent(sectionId) {
     }
   });
 
-  hardScrollTopRepeat();
+  if (fastMobileWorks) hardScrollTopNow();
+  else hardScrollTopRepeat();
   endInstantMenuSwitch();
   return false;
 }
@@ -5652,7 +5656,7 @@ document.addEventListener('DOMContentLoaded', () => { try { setLanguage(localSto
         }
       });
     }, {threshold: .08});
-    targets.forEach(function(el){ io.observe(el); });
+    targets.forEach(function(el){ if (matchMedia('(max-width:768px)').matches && el.closest('#extensions')) { el.classList.add('is-visible'); return; } io.observe(el); });
   });
 })();
 </script>
@@ -6935,6 +6939,7 @@ document.addEventListener('click', function(e){
   setTimeout(function(){
     document.querySelectorAll('.content-section').forEach(function(s){
       if(s.style.display === 'block'){
+        if(s.id === 'extensions' && matchMedia('(max-width:768px)').matches) return;
         s.classList.remove('gw-entering'); void s.offsetWidth;
         s.classList.add('gw-entering');
         setTimeout(function(){ s.classList.remove('gw-entering'); }, 650);
@@ -6999,7 +7004,7 @@ document.addEventListener('DOMContentLoaded', function(){
           }
         });
       }, { threshold: 0.07, rootMargin: '0px 0px -30px 0px' });
-      revealEls.forEach(el => revIO.observe(el));
+      revealEls.forEach(el => { if (matchMedia('(max-width:768px)').matches && el.closest('#extensions')) { el.classList.add('gw-visible'); return; } revIO.observe(el); });
     } else {
       revealEls.forEach(el => el.classList.add('gw-visible'));
     }
@@ -7391,6 +7396,6 @@ document.addEventListener('DOMContentLoaded', function(){
   } else setupCloseButton();
 })();
 </script>
-<script src="portfolio-upgrade.js?v=13"></script>
+<script src="portfolio-upgrade.js?v=15"></script>
 </body>
 </html>

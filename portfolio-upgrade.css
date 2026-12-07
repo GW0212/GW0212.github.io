@@ -195,3 +195,15 @@ html[data-theme="light"] #edu > .tabs,html[data-theme="light"] #certificates > .
 }
 @media(min-width:421px) and (max-width:768px){#extensions > .work-related-filter-btn{right:18px;}}
 @media(max-width:360px){#jd .gw-jd-heading h2{font-size:12px;}#jd .gw-jd-heading .download-button{font-size:10px;padding-inline:5px;}}
+
+/* V15 — mobile project heading and low-cost rendering. */
+@media(max-width:768px){
+  #extensions > h2 {box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 0 12px;min-height:46px;white-space:nowrap;font-size:clamp(13px,3.7vw,19px);}
+  #extensions > h2::after {left:50%;transform:translateX(-50%);}
+  #extensions > .work-related-filter-btn {top:18px;right:14px;font-size:clamp(9px,2.45vw,11px);padding:5px 5px;gap:2px;}
+  #extensions, #extensions.gw-entering > *, #extensions .project-card, #extensions .gw-reveal {animation:none!important;transition:none!important;}
+  #extensions, #extensions .project-card, #extensions .gw-reveal {opacity:1!important;transform:none!important;}
+  #extensions .project-card:not([hidden]) {content-visibility:auto;contain-intrinsic-size:auto 180px;}
+  #extensions .project-card:hover {transform:none!important;}
+}
+@media(max-width:360px){#extensions > h2 {font-size:12px;}#extensions > .work-related-filter-btn{font-size:9px;padding-inline:4px;}}
